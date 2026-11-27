@@ -1,0 +1,40 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "profile": {
+          ".validate": "!newData.hasChild('password')"
+        },
+        "transactions": {
+          "$txId": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['id', 'type', 'amount', 'currency', 'category', 'description', 'transactionDate']) && (newData.child('type').val() === 'income' || newData.child('type').val() === 'expense') && newData.child('amount').isNumber() && newData.child('amount').val() > 0)"
+          }
+        },
+        "budgets": {
+          "$budId": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['id', 'period', 'amount']) && newData.child('amount').isNumber() && newData.child('amount').val() > 0)"
+          }
+        },
+        "goals": {
+          "$goalId": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['id', 'name', 'targetAmount', 'currentAmount']) && newData.child('targetAmount').isNumber() && newData.child('targetAmount').val() > 0)"
+          }
+        },
+        "categories": {
+          "$catId": {
+            ".validate": "!newData.exists() || newData.hasChildren(['id', 'name', 'type'])"
+          }
+        },
+        "recurring": {
+          "$recId": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['id', 'title', 'type', 'amount', 'category', 'frequency', 'startDate', 'active']) && newData.child('amount').isNumber() && newData.child('amount').val() > 0)"
+          }
+        }
+      }
+    }
+  }
+}

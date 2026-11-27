@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="MyLife Finance — Gestion financière personnelle avancée pour étudiants avec synchronisation temps réel Firebase." />
+  <title>MyLife Finance — Student Personal Finance Manager</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js & Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30">
+
+  <!-- ========================================================= -->
+  <!-- INITIAL SESSION LOADING SCREEN                            -->
+  <!-- ========================================================= -->
+  <div id="boot-loader" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#0B0F19] text-slate-100">
+    <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-white shadow-2xl shadow-indigo-500/30 animate-pulse">
+      <i data-lucide="wallet" class="h-8 w-8"></i>
+    </div>
+    <h1 class="mt-4 font-display text-xl font-extrabold tracking-tight">MyLife Finance</h1>
+    <p id="boot-loader-text" class="mt-1 text-xs text-slate-400">Vérification de votre session...</p>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- AUTHENTICATION SCREEN (GOOGLE + EMAIL/PASSWORD + DEMO)    -->
+  <!-- ========================================================= -->
+  <section id="auth-screen" class="hidden min-h-screen auth-bg flex items-center justify-center p-4">
+    <div class="w-full max-w-md space-y-4 fade-in">
+      <!-- Top Lang / Theme Mini Controls -->
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-white shadow-lg shadow-indigo-500/25">
+            <i data-lucide="wallet" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <div class="font-display text-base font-extrabold leading-tight">MyLife Finance</div>
+            <div class="text-[11px] text-emerald-500 font-medium">Student Edition</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="auth-lang-btn" type="button" class="rounded-xl border border-slate-200 dark:border-white/10 px-2.5 py-1.5 text-xs font-bold hover:bg-slate-500/10">FR</button>
+          <button id="auth-theme-btn" type="button" class="rounded-xl border border-slate-200 dark:border-white/10 p-1.5 hover:bg-slate-500/10" aria-label="Toggle theme">
+            <i data-lucide="sun" class="h-4 w-4 hidden dark:block"></i>
+            <i data-lucide="moon" class="h-4 w-4 block dark:hidden"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Firebase Not Configured Notice (shown only if placeholder config) -->
+      <div id="firebase-config-warning" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs text-amber-300">
+        <div class="font-bold flex items-center gap-1.5 mb-1">
+          <i data-lucide="alert-triangle" class="h-4 w-4 shrink-0"></i>
+          <span data-i18n="fb_not_configured_title">Configuration Firebase requise</span>
+        </div>
+        <p data-i18n="fb_not_configured_desc">Insérez vos clés Firebase dans <code>js/firebase.js</code> pour activer la connexion réelle et Realtime Database. En attendant, vous pouvez explorer l'application complète en Mode Démo.</p>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="glass-card rounded-3xl p-6 sm:p-8">
+        <!-- Auth Mode Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900/70 p-1 mb-6">
+          <button type="button" id="tab-login" class="rounded-xl py-2 text-xs font-bold bg-indigo-600 text-white shadow transition" data-i18n="auth_login">Connexion</button>
+          <button type="button" id="tab-register" class="rounded-xl py-2 text-xs font-bold text-slate-500 transition" data-i18n="auth_register">Créer un compte</button>
+        </div>
+
+        <!-- Google Sign-In -->
+        <button type="button" id="btn-google-auth" class="w-full flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900/70 py-2.5 px-4 text-xs sm:text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          <span data-i18n="auth_google">Continuer avec Google</span>
+        </button>
+
+        <div class="relative my-5 text-center">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200 dark:border-white/10"></div></div>
+          <span class="relative bg-white dark:bg-[#141C2B] px-3 text-[11px] uppercase tracking-wider text-slate-400" data-i18n="auth_or">ou par email</span>
+        </div>
+
+        <!-- Alert Box -->
+        <div id="auth-error" class="hidden mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-400"></div>
+        <div id="auth-success" class="hidden mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-400"></div>
+
+        <!-- Email/Password Form -->
+        <form id="auth-form" class="space-y-3.5" novalidate>
+          <div id="auth-name-wrap" class="hidden">
+            <label for="auth-name" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="auth_fullname">Nom complet</label>
+            <input id="auth-name" type="text" autocomplete="name" placeholder="Ex: Yassine Hattab" class="form-input" />
+          </div>
+
+          <div>
+            <label for="auth-email" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="auth_email">Adresse email</label>
+            <input id="auth-email" type="email" required autocomplete="email" placeholder="etudiant@exemple.com" class="form-input" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="auth-password" class="block text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="auth_password">Mot de passe</label>
+              <button type="button" id="btn-forgot-password" class="text-[11px] font-semibold text-indigo-400 hover:underline" data-i18n="auth_forgot">Mot de passe oublié ?</button>
+            </div>
+            <div class="relative">
+              <input id="auth-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="form-input pr-10" />
+              <button type="button" id="toggle-pass-vis" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200" aria-label="Toggle password visibility">
+                <i data-lucide="eye" class="h-4 w-4"></i>
+              </button>
+            </div>
+            <!-- Password Strength Meter (Register only) -->
+            <div id="pass-strength-wrap" class="hidden mt-2 space-y-1">
+              <div class="h-1 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div id="pass-strength-bar" class="strength-bar w-0 bg-rose-500"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-slate-400">
+                <span id="pass-strength-label">--</span>
+                <span data-i18n="auth_pass_hint">Min. 8 car., majuscule, chiffre</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="auth-confirm-wrap" class="hidden">
+            <label for="auth-confirm" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="auth_confirm_pass">Confirmer le mot de passe</label>
+            <input id="auth-confirm" type="password" autocomplete="new-password" placeholder="••••••••" class="form-input" />
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="w-full rounded-xl bg-indigo-600 py-3 text-xs sm:text-sm font-bold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500 transition flex items-center justify-center gap-2">
+            <span id="auth-submit-label" data-i18n="auth_login">Connexion</span>
+          </button>
+        </form>
+
+        <!-- Demo Mode Entry -->
+        <div class="mt-5 pt-4 border-t border-slate-200 dark:border-white/10 text-center">
+          <button type="button" id="btn-enter-demo" class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 py-2.5 text-xs font-bold text-amber-500 hover:bg-amber-500/20 transition">
+            <i data-lucide="flask-conical" class="h-4 w-4"></i>
+            <span data-i18n="auth_try_demo">Explorer en Mode Démo (données isolées)</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-slate-500 dark:text-slate-400">
+        <i data-lucide="shield-check" class="inline h-3.5 w-3.5 text-emerald-500 mr-1"></i>
+        <span data-i18n="auth_privacy_note">Vos données sont privées et isolées par votre identifiant Firebase UID.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- AUTHENTICATED / DEMO MAIN APPLICATION SHELL               -->
+  <!-- ========================================================= -->
+  <div id="app-shell" class="hidden min-h-screen">
+
+    <!-- Mobile Drawer Backdrop -->
+    <div id="mobile-drawer-backdrop" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#0D1322]/95 backdrop-blur-xl transition-transform duration-200 lg:translate-x-0">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200/80 dark:border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-white shadow-lg shadow-indigo-500/20">
+            <i data-lucide="wallet" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <div class="font-display text-base font-extrabold tracking-tight leading-tight">MyLife Finance</div>
+            <div id="sidebar-currency-tag" class="text-[11px] font-medium text-emerald-500">Student • TND</div>
+          </div>
+        </div>
+        <button id="btn-close-sidebar" type="button" class="lg:hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-800/40" aria-label="Close menu">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm" aria-label="Main navigation"></nav>
+
+      <!-- User Profile & Sync Footer -->
+      <div class="border-t border-slate-200/80 dark:border-white/10 p-3.5 space-y-2.5">
+        <div class="flex items-center gap-2.5">
+          <img id="sidebar-user-avatar" class="hidden h-9 w-9 rounded-xl object-cover border border-white/15" alt="Avatar" />
+          <div id="sidebar-user-initials" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-400 font-bold text-xs">U</div>
+          <div class="min-w-0 flex-1">
+            <div id="sidebar-user-name" class="text-xs font-bold truncate">Utilisateur</div>
+            <div id="sidebar-user-email" class="text-[10px] text-slate-400 truncate">--</div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span id="sync-status-indicator" class="flex items-center gap-1.5 text-emerald-500 font-medium">
+            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+            <span>Realtime DB Live</span>
+          </span>
+          <span id="pending-sync-badge" class="hidden rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-400">0 pending</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <div id="main-wrapper" class="flex min-h-screen flex-col lg:pl-64 transition-all duration-200">
+
+      <!-- DEMO MODE BANNER -->
+      <div id="demo-banner" class="hidden bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 px-4 py-2 text-white shadow-md">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs font-medium">
+          <div class="flex items-center gap-2">
+            <i data-lucide="flask-conical" class="h-4 w-4 shrink-0"></i>
+            <span data-i18n="demo_banner_text">MODE DÉMO — Données fictives isolées. Aucune écriture sur Firebase.</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-reset-demo" type="button" class="rounded-lg bg-white/20 px-2.5 py-1 text-xs font-semibold hover:bg-white/30 transition" data-i18n="demo_reset">Réinitialiser Démo</button>
+            <button id="btn-exit-demo" type="button" class="rounded-lg bg-slate-950/35 px-2.5 py-1 text-xs font-semibold hover:bg-slate-950/55 transition" data-i18n="demo_exit">Connexion Réelle</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- OFFLINE BANNER -->
+      <div id="offline-banner" class="hidden bg-slate-800 border-b border-amber-500/30 px-4 py-1.5 text-amber-300 text-xs">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-2">
+          <span class="flex items-center gap-2">
+            <i data-lucide="wifi-off" class="h-3.5 w-3.5"></i>
+            <span data-i18n="offline_banner_text">Mode hors ligne — Affichage du cache IndexedDB. Vos modifications seront synchronisées automatiquement au retour du réseau.</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- TOPBAR -->
+      <header id="topbar" class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0B0F19]/80 backdrop-blur-xl px-4 sm:px-6 py-3">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="btn-open-sidebar" type="button" class="lg:hidden rounded-xl p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10" aria-label="Open menu">
+              <i data-lucide="menu" class="h-5 w-5"></i>
+            </button>
+            <div class="min-w-0">
+              <h1 id="page-title" class="font-display text-lg sm:text-xl font-bold truncate">Tableau de bord</h1>
+              <p id="page-subtitle" class="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- Global Search Trigger -->
+            <button id="btn-global-search" type="button" title="Ctrl+K" class="hidden md:inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition">
+              <i data-lucide="search" class="h-3.5 w-3.5"></i>
+              <span data-i18n="search_short">Rechercher...</span>
+              <kbd class="rounded bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 text-[10px]">Ctrl+K</kbd>
+            </button>
+
+            <!-- Notifications Bell -->
+            <button id="btn-notifications" type="button" class="relative rounded-xl border border-slate-200 dark:border-white/10 p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition" aria-label="Notifications">
+              <i data-lucide="bell" class="h-4 w-4"></i>
+              <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500"></span>
+            </button>
+
+            <!-- Quick Add Transaction -->
+            <button id="btn-quick-add" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-500 transition">
+              <i data-lucide="plus" class="h-4 w-4"></i>
+              <span class="hidden sm:inline" data-i18n="add_transaction">Transaction</span>
+            </button>
+
+            <!-- Language Switcher -->
+            <button id="top-lang-btn" type="button" class="rounded-xl border border-slate-200 dark:border-white/10 px-2.5 py-2 text-xs font-bold hover:bg-slate-100 dark:hover:bg-white/10 transition">FR</button>
+
+            <!-- Theme Switcher -->
+            <button id="top-theme-btn" type="button" class="rounded-xl border border-slate-200 dark:border-white/10 p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition" aria-label="Toggle theme">
+              <i data-lucide="sun" class="h-4 w-4 hidden dark:block"></i>
+              <i data-lucide="moon" class="h-4 w-4 block dark:hidden"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- DYNAMIC VIEWPORT -->
+      <main id="app-content" class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6 fade-in"></main>
+
+      <!-- MOBILE BOTTOM NAVIGATION -->
+      <nav id="mobile-bottom-nav" class="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#0D1322]/95 backdrop-blur-xl py-2 px-1 lg:hidden">
+        <button type="button" data-mob-nav="dashboard" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-500">
+          <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
+          <span data-i18n="nav_dashboard_short">Accueil</span>
+        </button>
+        <button type="button" data-mob-nav="transactions" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-500">
+          <i data-lucide="arrow-left-right" class="h-5 w-5"></i>
+          <span data-i18n="nav_tx_short">Flux</span>
+        </button>
+        <button type="button" id="mob-fab-add" class="flex h-11 w-11 -mt-5 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-white shadow-lg shadow-indigo-500/30" aria-label="Add transaction">
+          <i data-lucide="plus" class="h-6 w-6"></i>
+        </button>
+        <button type="button" data-mob-nav="weekend" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-500">
+          <i data-lucide="calendar-heart" class="h-5 w-5"></i>
+          <span data-i18n="nav_weekend_short">Week-end</span>
+        </button>
+        <button type="button" id="mob-more-btn" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-500">
+          <i data-lucide="grid" class="h-5 w-5"></i>
+          <span data-i18n="more">Plus</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- UNIVERSAL TRANSACTION MODAL                               -->
+  <!-- ========================================================= -->
+  <div id="tx-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="glass-card w-full max-w-lg rounded-3xl p-6 my-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="tx-modal-title" class="font-display text-lg font-bold">Nouvelle transaction</h3>
+        <button type="button" data-close-modal="tx-modal" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-500/20">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 dark:bg-slate-900/70 p-1 mb-4">
+        <button type="button" id="tx-type-expense-btn" class="rounded-xl py-2 text-xs font-bold transition" data-i18n="expense">Dépense</button>
+        <button type="button" id="tx-type-income-btn" class="rounded-xl py-2 text-xs font-bold transition" data-i18n="income">Revenu</button>
+      </div>
+
+      <form id="tx-form" class="space-y-3.5">
+        <input type="hidden" id="tx-id" />
+        <input type="hidden" id="tx-type" value="expense" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tx-amount" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1"><span data-i18n="amount">Montant</span> (<span id="tx-curr-label">TND</span>) *</label>
+            <input type="number" step="0.01" min="0.01" required id="tx-amount" placeholder="0.00" class="form-input font-bold text-base" />
+          </div>
+          <div>
+            <label for="tx-date" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="date">Date *</label>
+            <input type="date" required id="tx-date" class="form-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tx-category" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="category">Catégorie *</label>
+            <select id="tx-category" required class="form-input"></select>
+          </div>
+          <div>
+            <label for="tx-subcategory" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="subcategory">Sous-catégorie</label>
+            <input type="text" id="tx-subcategory" placeholder="Ex: Fast-food, Bus..." class="form-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tx-description" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="description">Description *</label>
+            <input type="text" required id="tx-description" placeholder="Ex: Déjeuner campus" class="form-input" />
+          </div>
+          <div>
+            <label for="tx-merchant" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="merchant">Marchand / Source</label>
+            <input type="text" id="tx-merchant" placeholder="Ex: Resto U, Ooredoo..." class="form-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tx-payment" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="payment_method">Paiement</label>
+            <select id="tx-payment" class="form-input"></select>
+          </div>
+          <div>
+            <label for="tx-location" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="location">Lieu (optionnel)</label>
+            <input type="text" id="tx-location" placeholder="Ex: Tunis, Campus" class="form-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div>
+            <label for="tx-tags" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="tags">Tags (virgule)</label>
+            <input type="text" id="tx-tags" placeholder="campus, amis" class="form-input" />
+          </div>
+          <label class="flex items-center gap-2 pt-4 text-xs font-medium cursor-pointer">
+            <input type="checkbox" id="tx-is-recurring" class="h-4 w-4 rounded accent-indigo-500" />
+            <span data-i18n="mark_recurring">Marquer comme récurrent</span>
+          </label>
+        </div>
+
+        <div>
+          <label for="tx-notes" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="notes">Notes</label>
+          <textarea id="tx-notes" rows="2" class="form-input"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="tx-modal" class="rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-500 hover:bg-slate-500/10" data-i18n="cancel">Annuler</button>
+          <button type="submit" id="tx-save-btn" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/25 transition" data-i18n="save">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- GLOBAL SEARCH MODAL (Ctrl+K)                              -->
+  <!-- ========================================================= -->
+  <div id="search-modal" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-950/75 backdrop-blur-sm p-4 pt-16">
+    <div class="glass-card w-full max-w-2xl rounded-3xl p-5 flex flex-col max-h-[80vh]">
+      <div class="flex items-center gap-2.5 border-b border-slate-200 dark:border-white/10 pb-3">
+        <i data-lucide="search" class="h-5 w-5 text-indigo-400"></i>
+        <input id="global-search-input" type="text" placeholder="Rechercher transactions, marchands, catégories, notes, tags..." class="w-full bg-transparent text-sm focus:outline-none" />
+        <button type="button" data-close-modal="search-modal" class="rounded-lg p-1 text-slate-400 hover:bg-slate-500/20">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <div id="global-search-results" class="mt-3 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- DETAIL / NOTIFICATIONS MODAL                              -->
+  <!-- ========================================================= -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="glass-card w-full max-w-xl max-h-[85vh] flex flex-col rounded-3xl p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="detail-modal-title" class="font-display text-lg font-bold">Détails</h3>
+          <p id="detail-modal-sub" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button type="button" data-close-modal="detail-modal" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-500/20">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+      <div id="detail-modal-body" class="overflow-y-auto space-y-2.5 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- CONFIRMATION MODAL                                        -->
+  <!-- ========================================================= -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 text-center">
+      <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-500">
+        <i data-lucide="alert-octagon" class="h-6 w-6"></i>
+      </div>
+      <h3 id="confirm-title" class="font-display text-lg font-bold">Confirmation</h3>
+      <p id="confirm-message" class="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400"></p>
+      <div class="mt-6 flex justify-center gap-3">
+        <button type="button" data-close-modal="confirm-modal" class="flex-1 rounded-xl border border-slate-200 dark:border-white/10 py-2.5 text-xs font-semibold hover:bg-slate-500/10" data-i18n="cancel">Annuler</button>
+        <button type="button" id="confirm-ok-btn" class="flex-1 rounded-xl bg-rose-600 py-2.5 text-xs font-semibold text-white hover:bg-rose-500 shadow-lg shadow-rose-600/20" data-i18n="confirm">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 z-[70] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ES6 Module Entry Point -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
