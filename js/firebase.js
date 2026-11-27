@@ -15,13 +15,13 @@ import {
 import { getDatabase } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 export const firebaseConfig = {
-  apiKey: 'YOUR_FIREBASE_API_KEY',
-  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-  databaseURL: 'https://YOUR_PROJECT_ID-default-rtdb.europe-west1.firebasedatabase.app',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_PROJECT_ID.appspot.com',
-  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-  appId: 'YOUR_FIREBASE_APP_ID'
+  apiKey: "AIzaSyDr8CLfhbNlLFaTUUBtQ4qHfPNM_Wy3mgk",
+  authDomain: "mylife-finance-a95bf.firebaseapp.com",
+  databaseURL: "https://mylife-finance-a95bf-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "mylife-finance-a95bf",
+  storageBucket: "mylife-finance-a95bf.firebasestorage.app",
+  messagingSenderId: "366048657531",
+  appId: "1:366048657531:web:ec9a0a7e9300148d4f62de"
 };
 
 /**
