@@ -1,0 +1,28 @@
+/* MyLife Finance — Responsive & Mobile Ergonomics */
+@media (max-width: 1023px) {
+  #app-content {
+    padding-bottom: 5.5rem;
+  }
+  .calendar-grid-cell {
+    min-height: 58px !important;
+    padding: 0.35rem !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .glass-card {
+    border-radius: 1.25rem;
+  }
+  .form-input {
+    font-size: 16px; /* Prevent iOS Safari auto-zoom on focus */
+  }
+  .hide-xs {
+    display: none !important;
+  }
+}
+
+/* Focus accessibility ring */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #6366F1;
+  outline-offset: 2px;
+}
